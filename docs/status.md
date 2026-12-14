@@ -5,5 +5,6 @@
 - Foundation: Go module, Cobra CLI, strict versioned config, structured progress logs, tests and Linux/macOS CI definition.
 - Offline MVP: deterministic planner, implementer and reviewer; real Git patch and Go verification; bounded review/verification retries and cancellation; no-side-effect dry run.
 - Known limitations: a single greeting exercise, temporary fixtures stay for inspection, no general command execution or real providers. CI is configured but has not run on a remote.
-- Next: verify supported Codex/DeepSeek interfaces, design the explicit data-sharing and execution boundary, and prove a read-only integration on a disposable fixture before enabling real edits. Read `docs/decisions/0001-offline-first.md`.
+- Milestone 2 started: `workspace create` and `workspace diff` create and inspect detached Git worktrees. See `docs/decisions/0002-detached-workspaces.md`.
+- Next: verify supported Codex/DeepSeek interfaces and prove a consent-gated, read-only handoff on a disposable fixture before enabling real agent edits.
 - The project is named Heimdall. The Go module and local Git remote point to `github.com/Ali-Nasir-01/Heimdall`.
