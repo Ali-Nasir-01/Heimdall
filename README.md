@@ -14,15 +14,17 @@ The goal is provider-agnostic LLM orchestration: use the same backend for the wh
 
 [Quick start](#quick-start) · [Advanced usage](#advanced-usage) · [Project structure](#project-structure) · [Design details](docs/design.md)
 
-> **Status:** The workflow uses deterministic mock agents. Tests and Git operations are real. The backend options below are planned, not available in the offline demo.
+> **Status:** The end-to-end workflow uses deterministic mock agents. Tests and Git operations are real. A separate read-only planner supports a local Ollama runtime.
 
-### Bring your own AI backend (planned)
+**Local-first means the CLI, Git worktrees, and test runner run on your machine without a Heimdall server.** It does not mean local models only: cloud inference is a separate, explicit backend choice when supported.
 
-| Option | How it would work |
+### Bring your own AI backend
+
+| Option | Status |
 | --- | --- |
-| **Subscription via a local coding CLI** | Reuse a CLI you're already signed in to, where the provider officially supports it. The CLI runs on your computer but can still send requests to the provider. |
-| **Your own API key** | Connect directly to a supported model API using your own credentials. API access and billing are separate from a CLI subscription. |
-| **Local models** | Point Heimdall at a compatible model runtime on your machine. When all selected backends are local, the workflow should not need a cloud model request. |
+| **Subscription via a local coding CLI** | Planned: reuse a CLI you're already signed in to, where the provider officially supports it. The CLI runs on your computer but can still send requests to the provider. |
+| **Your own API key** | Planned: connect directly to a supported model API using your own credentials. API access and billing are separate from a CLI subscription. |
+| **Local models** | Available for the standalone plan step via Ollama. Full workflow integration is planned. |
 
 Start with one backend for every role, or choose a backend separately for planning, implementation, and review. A lower-cost or local model can plan while a premium model implements, or a premium model can plan while a lower-cost model implements. Choose the reviewer independently. These are examples, not fixed presets: price doesn't determine permissions or eligibility, and Heimdall won't silently switch a local model to a cloud service.
 
@@ -106,6 +108,18 @@ Unknown keys are rejected. The two retry counters are independent (0–5 each); 
 
 </details>
 
+### Generate a plan with a local model
+
+Start a trusted local Ollama server with [cloud features disabled](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) and choose a model you already have installed. Replace `my-installed-model` with its name:
+
+```sh
+./bin/heimdall plan "Add a greeting function" --local-model my-installed-model --json
+printf '%s\n' 'The fixture is a Go package named greeting.' |
+  ./bin/heimdall plan "Add a greeting function" --local-model my-installed-model --context-stdin
+```
+
+Heimdall sends only the task and any text you explicitly provide on stdin. It does not scan or edit the checkout, run model tools, download models, or execute the plan. Requests go to `127.0.0.1` only, with no proxy, redirects, or alternate backend. Heimdall cannot verify whether another process listening on that port forwards traffic; use a trusted Ollama daemon. The offline `run` demo is unchanged.
+
 ### Work in a separate Git checkout
 
 These commands are useful even without a model. Start from the committed `HEAD` of a repository you trust, make a change in the detached checkout, then inspect a patch:
@@ -128,6 +142,7 @@ Staged, unstaged, and untracked changes in the source checkout are not copied. T
 | `internal/workflow/` | State machine, interfaces, retry limits, and cancellation |
 | `internal/demo/` | Mock planner, worker, and reviewer |
 | `internal/routing/` | Backend selection and role capability checks |
+| `internal/planner/` | Read-only local model adapter and structured plan validation |
 | `internal/local/` | Go verification, subprocess boundaries, fixtures, and Git worktrees |
 | `examples/mock/` | Copyable offline configuration |
 | `docs/` | Design notes, decisions, and current milestone status |
