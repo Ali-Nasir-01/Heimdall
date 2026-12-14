@@ -1,30 +1,81 @@
 # Heimdall
 
-Heimdall is a local-first Go CLI for orchestrating coding workflows. Its goal is to reserve premium models for planning and review while delegating implementation to a less expensive worker. This release demonstrates the workflow offline. It does not call Codex, DeepSeek, or any model API.
+![Illustration of Heimdall watching over a softly illuminated bridge between snowy mountain peaks](docs/assets/heimdall-bifrost.jpg)
+
+### The watchman at the bridge
+
+In [Norse mythology](https://historiska.se/en/explore-history/history-hub/heimdall-forefather-of-humankind/), Heimdall keeps watch at Bifröst and sounds his horn when danger approaches. The project takes its name from that job: hand work between roles, and make it clear what passed the checks before it moves on.
+
+## AI orchestration for coding workflows
+
+**Heimdall is a local-first AI agent orchestration CLI written in Go.** Its offline demo shows how a multi-agent coding workflow hands a task from planning to implementation, runs real tests, and reviews the resulting Git diff. If review requests a correction, verification runs again.
+
+The goal is provider-agnostic LLM orchestration: use the same backend for the whole workflow, or choose a different agent or model for each role.
+
+[Quick start](#quick-start) · [Advanced usage](#advanced-usage) · [Project structure](#project-structure) · [Design details](docs/design.md)
+
+> **Status:** The workflow uses deterministic mock agents. Tests and Git operations are real. The backend options below are planned, not available in the offline demo.
+
+### Bring your own AI backend (planned)
+
+| Option | How it would work |
+| --- | --- |
+| **Subscription via a local coding CLI** | Reuse a CLI you're already signed in to, where the provider officially supports it. The CLI runs on your computer but can still send requests to the provider. |
+| **Your own API key** | Connect directly to a supported model API using your own credentials. API access and billing are separate from a CLI subscription. |
+| **Local models** | Point Heimdall at a compatible model runtime on your machine. When all selected backends are local, the workflow should not need a cloud model request. |
+
+Start with one backend for every role, or choose a backend separately for planning, implementation, and review. A lower-cost or local model can plan while a premium model implements, or a premium model can plan while a lower-cost model implements. Choose the reviewer independently. These are examples, not fixed presets: price doesn't determine permissions or eligibility, and Heimdall won't silently switch a local model to a cloud service.
+
+### Can orchestration save premium-model tokens?
+
+A [controlled software-engineering preprint](https://arxiv.org/html/2612.02273v1) found that assigning subtasks to cheaper read-only delegates reduced the lead model's input-token use and lowered median execution cost by **13.0%–13.6%** on SWE-bench Pro. The percentage is a **cost** result, not a token reduction. The study did not test Heimdall or the Codex–DeepSeek workflow.
+
+Heimdall has not measured live token or cost savings yet. See the [benchmark plan](docs/benchmarks.md) for how we intend to test whether delegation saves premium-model usage without sacrificing task quality.
 
 ## Quick start
 
-Requires Go 1.25+, Git, and Make (optional). The first build fetches the pinned Go library dependencies. Once built, the demo does not need credentials or network access.
+You'll need **Go 1.25+**, **Git**, and **Make**. From a checkout that contains this README:
 
 ```sh
-make build                       # or: go build -o bin/heimdall ./cmd/heimdall
-./bin/heimdall version
-./bin/heimdall init
-./bin/heimdall config validate
-./bin/heimdall doctor
-./bin/heimdall run "Create a hello world function" --dry-run
-./bin/heimdall run "Create a hello world function" --config examples/mock/heimdall.yaml
+make demo
 ```
 
-If the Go launcher on your PATH is older than 1.25 but delegates builds to a newer cached toolchain, run `make demo` to use the selected toolchain automatically. For direct CLI runs, first run `export PATH="$(go env GOROOT)/bin:$PATH"` from this directory.
+No API key or model subscription is needed. The first build may download pinned Go dependencies. The demo itself runs offline and leaves your checkout alone.
 
-The task text is accepted but does not drive arbitrary code changes in this release. Every run uses the same greeting example. A mock developer adds a Go function in a fresh temporary Git repository, a real local test checks its return value, and a mock reviewer requests a doc comment. Heimdall reruns the test after the correction, shows the final Git diff, and prints the fixture path so you can inspect or remove it. Your checkout is not changed.
+```mermaid
+flowchart LR
+    P["1 · Plan"] --> I["2 · Implement"]
+    I --> T["3 · Run real tests"]
+    T --> V["4 · Review the Git diff"]
+    T -->|bounded retry| I
+    V -->|request a correction| I
+    V -->|approve| R["5 · Show the patch"]
+    classDef stage fill:#14263b,stroke:#49637d,color:#eef5ff
+    classDef done fill:#153a39,stroke:#64b8a9,color:#e3fffa
+    class P,I,T,V stage
+    class R done
+```
 
-Add `--json` to `run` to write the result to stdout as JSON. Progress logs go to stderr. Exit codes: 0 success, 1 workflow/tool failure, 2 invalid arguments or config, 124 deadline, 130 interruption.
+In the demo, the worker adds a Go greeting, the reviewer asks for a doc comment, and the tests run again before approval. The CLI prints the final patch and the temporary fixture path. The task text doesn't make the mock worker write arbitrary software.
 
-## Configuration
+## Advanced usage
 
-`run` uses `--config PATH` first, otherwise it reads `./heimdall.yaml` if present and falls back to embedded defaults. `config validate` requires a file. `init` never overwrites an existing file.
+Build the executable and use the Go toolchain selected for this checkout:
+
+```sh
+make build
+export PATH="$(go env GOROOT)/bin:$PATH"
+./bin/heimdall doctor
+./bin/heimdall init
+./bin/heimdall config validate
+./bin/heimdall run "Create a hello world function" --dry-run --json
+./bin/heimdall run "Create a hello world function" --config examples/mock/heimdall.yaml --json
+```
+
+`init` creates `heimdall.yaml` without overwriting an existing file. `run` prefers `--config PATH`, then the current directory's `heimdall.yaml`, then built-in defaults. `--json` keeps the result on stdout and progress logs on stderr. A dry run does not start tools or create a fixture.
+
+<details>
+<summary><strong>Configure deadlines, retries, and verification</strong></summary>
 
 ```yaml
 version: "1"
@@ -37,33 +88,42 @@ verification:
     - [go, test, ./...]
     - [go, vet, ./...]   # optional
 logging:
-  format: text           # or json
+  format: json
 ```
 
-Unknown keys are errors. Retry limits are bounded at five per category, and the timeout at ten minutes. A review retry limit of zero stops with the first correction request. The offline demo accepts only the two Go verification commands shown above, including the required test command; it does not run arbitrary YAML commands.
+Unknown keys are rejected. The two retry counters are independent (0–5 each); the workflow timeout is capped at ten minutes. The demo accepts only the listed Go commands, with `go test` required. It does not execute arbitrary commands from YAML.
 
-## Architecture
+</details>
 
-```mermaid
-flowchart LR
-    CLI[Cobra CLI] --> Engine[Workflow engine]
-    Engine --> Plan[Mock planner]
-    Plan --> Implementation[Mock developer]
-    Implementation --> Verification[Local Go test]
-    Verification --> Review[Mock reviewer]
-    Verification -->|bounded retry| Implementation
-    Review -->|bounded correction| Implementation
-    Review -->|approval| Result[Summary and Git diff]
+### Work in a separate Git checkout
+
+These commands are useful even without a model. Start from the committed `HEAD` of a repository you trust, make a change in the detached checkout, then inspect a patch:
+
+```sh
+./bin/heimdall workspace create . --json
+# Make edits in the checkout path returned above, not in the original repo.
+./bin/heimdall workspace diff "/path/returned/by/create/checkout"
 ```
 
-Read `internal/workflow/workflow.go` for the state machine, `internal/local/local.go` for subprocess and Git boundaries, and `internal/demo/demo.go` for the mock agents. See [status](docs/status.md) and the [architecture decision](docs/decisions/0001-offline-first.md) before adding integrations.
+Staged, unstaged, and untracked changes in the source checkout are not copied. The diff includes non-ignored new files and does not change either real Git index. Heimdall retains the checkout so you can inspect it; when finished, save any changes you want before using `git worktree remove` from the source repository. A worktree is editing isolation, **not a security sandbox**.
 
-## Security and limitations
+## Project structure
 
-The demo never reads your repository or starts agents. It only operates on a temporary, built-in fixture; nothing is pushed, merged or published. It trusts the Go and Git executables on your PATH. Temporary repositories are for editing isolation, not security sandboxing. See [SECURITY.md](SECURITY.md).
+| Path | Responsibility |
+| --- | --- |
+| `cmd/heimdall/` | Entry point and signal handling |
+| `internal/cli/` | Cobra commands, output formats, and exit codes |
+| `internal/config/` | Versioned YAML, defaults, and validation |
+| `internal/workflow/` | State machine, interfaces, retry limits, and cancellation |
+| `internal/demo/` | Mock planner, worker, and reviewer |
+| `internal/local/` | Go verification, subprocess boundaries, fixtures, and Git worktrees |
+| `examples/mock/` | Copyable offline configuration |
+| `docs/` | Design notes, decisions, and current milestone status |
 
-Live providers, user-checkout worktrees, persistent run history, budgeting, and MCP are not implemented.
+Read the [design deep dive](docs/design.md) for data flow, worktree internals, trust boundaries, and how real providers could fit later. See [project status](docs/status.md) for what is implemented versus planned and [SECURITY.md](SECURITY.md) for deployment limits.
 
 ## Contributing
 
-Run `go fmt ./...`, `make check`, and `make demo` before submitting changes. Keep new workflow behavior independently testable without an API call. Licensed under [Apache 2.0](LICENSE).
+Run `go fmt ./...`, `make check`, and `make demo`. Use a feature branch and a [Conventional Commit](https://www.conventionalcommits.org/) such as `feat(workspace): describe the change`. Keep tests independent of paid APIs.
+
+[Apache-2.0](LICENSE) · Hero artwork is an original generated illustration of the Norse myth.

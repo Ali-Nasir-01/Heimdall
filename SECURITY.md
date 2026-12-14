@@ -1,6 +1,6 @@
 # Security
 
-The current CLI runs only a fixed, built-in Go exercise. It does not connect to providers, inspect your checkout, read API credentials, or accept arbitrary commands. Build dependencies are locked by go.sum. Runtime subprocesses use an explicit environment allowlist, no shell, bounded output and a workflow deadline. On Unix, cancellation kills the subprocess group. A trusted Go and Git on PATH are required.
+The offline workflow runs a fixed, built-in Go exercise. Separate workspace commands create and inspect detached Git checkouts in repositories you trust; they do not run project code. It does not connect to providers, inspect your checkout, read API credentials, or accept arbitrary commands. Build dependencies are locked by go.sum. Runtime subprocesses use an explicit environment allowlist, no shell, bounded output and a workflow deadline. On Unix, cancellation kills the subprocess group. A trusted Go and Git on PATH are required.
 
 A temporary Git repository is not a sandbox. Do not extend the demo to run untrusted code or agent-provided commands without a separate, enforced execution boundary. Treat repository content and provider responses as data. Do not pass unrelated environment variables or automatically send repository contents off-machine.
 
