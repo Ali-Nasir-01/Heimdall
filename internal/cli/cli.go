@@ -15,6 +15,7 @@ import (
 	"github.com/Ali-Nasir-01/Heimdall/internal/config"
 	"github.com/Ali-Nasir-01/Heimdall/internal/demo"
 	"github.com/Ali-Nasir-01/Heimdall/internal/local"
+	"github.com/Ali-Nasir-01/Heimdall/internal/routing"
 	"github.com/Ali-Nasir-01/Heimdall/internal/workflow"
 	"github.com/spf13/cobra"
 )
@@ -79,7 +80,11 @@ func root(out, errOut io.Writer) *cobra.Command {
 		if path == "" {
 			path = projectConfig
 		}
-		if _, err := config.Load(path); err != nil {
+		s, err := config.Load(path)
+		if err != nil {
+			return err
+		}
+		if _, _, err := s.Backends.Resolve(demo.Registry()); err != nil {
 			return err
 		}
 		_, e := fmt.Fprintln(out, path+": valid")
@@ -107,20 +112,24 @@ func root(out, errOut io.Writer) *cobra.Command {
 		if e != nil {
 			return e
 		}
-		agent := demo.Agent{}
+		selection, backends, e := s.Backends.Resolve(demo.Registry())
+		if e != nil {
+			return e
+		}
 		if dry {
-			if _, e := agent.Plan(cmd.Context(), task); e != nil {
+			if e := cmd.Context().Err(); e != nil {
 				return e
 			}
 			steps := []string{"plan fixed greeting demo", "create isolated fixture", "implement", "run local verification", "review, correct and verify again"}
 			if jsonOut {
 				return json.NewEncoder(out).Encode(struct {
-					Demo   bool     `json:"demo"`
-					DryRun bool     `json:"dry_run"`
-					Steps  []string `json:"steps"`
-				}{true, true, steps})
+					Demo     bool              `json:"demo"`
+					DryRun   bool              `json:"dry_run"`
+					Steps    []string          `json:"steps"`
+					Backends routing.Selection `json:"backends"`
+				}{true, true, steps, selection})
 			}
-			_, e := fmt.Fprintf(out, "Offline demo dry run (no subprocesses or files created):\n- %s\n", strings.Join(steps, "\n- "))
+			_, e := fmt.Fprintf(out, "Offline demo dry run (no subprocesses or files created):\nBackends: planner=%s, implementer=%s, reviewer=%s\n- %s\n", selection.Planner, selection.Implementer, selection.Reviewer, strings.Join(steps, "\n- "))
 			return e
 		}
 		ctx, cancel := context.WithTimeout(cmd.Context(), s.Workflow.Timeout)
@@ -135,7 +144,7 @@ func root(out, errOut io.Writer) *cobra.Command {
 		}
 		logger := slog.New(handler)
 		engine := workflow.Engine{
-			Planner: agent, Implementer: agent, Reviewer: agent,
+			Planner: backends.Planner, Implementer: backends.Implementer, Reviewer: backends.Reviewer,
 			Verifier: local.GoVerifier{Tools: tools, Commands: s.Verification.Commands}, Workspace: local.GitWorkspace{Tools: tools},
 			Timeout: s.Workflow.Timeout, MaxReviewRetries: s.Workflow.MaxReviewRetries, MaxVerificationRetries: s.Workflow.MaxVerificationRetries,
 			OnState: func(state workflow.State) { logger.Info("offline demo workflow", "state", state) },
@@ -143,7 +152,10 @@ func root(out, errOut io.Writer) *cobra.Command {
 		res, runErr := engine.Run(ctx, task)
 		res.Demo = true
 		if jsonOut {
-			e = json.NewEncoder(out).Encode(res)
+			e = json.NewEncoder(out).Encode(struct {
+				workflow.Result
+				Backends routing.Selection `json:"backends"`
+			}{res, selection})
 		} else {
 			_, e = fmt.Fprintf(out, "Offline demo: %s\nPlan: %s\nReview retries: %d; verification retries: %d\n", res.State, res.Plan.Summary, res.ReviewRetries, res.VerificationRetries)
 			if e == nil && res.Workspace != "" {
