@@ -10,18 +10,18 @@ In [Norse mythology](https://historiska.se/en/explore-history/history-hub/heimda
 
 **Heimdall is an AI coding orchestration CLI in Go, designed to let you choose what handles planning, implementation, and review.** Its offline demo shows how a multi-agent coding workflow hands a task from planning to implementation, runs real tests, and reviews the resulting Git diff. If review requests a correction, verification runs again.
 
-The workflow runs on your machine without a Heimdall server. The roadmap supports using one backend throughout or mixing a signed-in AI subscription, your own API key, and models running on your machine.
+**Heimdall runs on your machine. A local model is optional.** The goal is to let you choose a supported AI subscription, your own API key, or local inference for each role. Today you can generate a standalone plan with a DeepSeek API key or a local Ollama model. Subscription access is pending.
 
 [Quick start](#quick-start) · [Advanced usage](#advanced-usage) · [Project structure](#project-structure) · [Design details](docs/design.md)
 
-> **Status:** The end-to-end workflow uses deterministic mock agents. Tests and Git operations are real. A separate read-only planner supports a local Ollama runtime.
+> **Status:** The end-to-end `run` demo uses mock agents with real tests and Git operations. The separate `plan` command generates a summary and acceptance checks. Live implementation and review are planned.
 
 ### Ways to use Heimdall
 
 | Option | Status |
 | --- | --- |
-| **AI subscription** | Planned: start with the official Codex CLI signed in to ChatGPT. Model requests can leave your machine and count toward your subscription allowance. |
-| **Your own API key** | Planned: start with DeepSeek. API access and billing are separate from a CLI subscription. |
+| **AI subscription** | Planned via the official Codex CLI signed in to ChatGPT. [Why Codex is pending](#subscription-access). |
+| **Your own API key** | Available for `plan` via DeepSeek with explicit consent on each invocation. API usage is billed separately. |
 | **Local models** | Available for the standalone plan step via Ollama. Full workflow integration is planned. |
 | **Offline demo (no model needed)** | Available now. `make demo` runs the full mock workflow with real Git operations and Go tests. |
 | **Git worktree tools (no model needed)** | Available now. Create a detached worktree and inspect its patch without running the AI workflow. |
@@ -128,7 +128,27 @@ Unknown keys are rejected. The two retry counters are independent (0–5 each); 
 
 </details>
 
-### Generate a plan with a local model
+### Generate a read-only plan
+
+Choose a backend for each `plan` invocation. Heimdall includes the task (up to 4 KiB) and, only with `--context-stdin`, your selected UTF-8 text (up to 8 KiB). It does not discover files, run model tools, edit your checkout, or switch providers on failure. Both backends validate a single JSON plan before displaying it. Use `--json` for structured output and `--timeout` to change the two-minute request deadline (ten minutes maximum).
+
+#### DeepSeek with your API key
+
+Set `DEEPSEEK_API_KEY` in your environment through your secret manager. Keep credentials out of commands, project files and planning input. Each `--allow-cloud` authorizes sending that task and selected context to DeepSeek for one plan. Review the text before sending it. API charges may apply.
+
+```sh
+./bin/heimdall plan "Add a greeting function" --backend deepseek --allow-cloud --json
+printf '%s\n' 'The fixture is a Go package named greeting.' |
+  ./bin/heimdall plan "Add a greeting function" --backend deepseek --allow-cloud --context-stdin
+```
+
+Heimdall requests a non-streaming JSON response from `deepseek-flash` at `https://api.deepseek.com/chat/completions` with a 2,048-token output limit. It rejects redirects and responses above 128 KiB. The adapter has been tested with fake responses only. [Chat Completions API](https://api-docs.deepseek.com/api/create-chat-completion/) · [Models and pricing](https://api-docs.deepseek.com/quick_start/pricing/)
+
+#### Subscription access
+
+`--backend codex` stops before reading stdin or starting Codex. The official CLI supports ChatGPT sign-in, a read-only sandbox, and switches for shell execution and web search. Codex can still register an editing tool (`apply_patch`) separately. We could not verify a documented way to disable it before submitting a task. Heimdall keeps this backend unavailable until that control can be enforced. [Codex configuration](https://developers.openai.com/codex/config-reference/) · [Tool registration](https://github.com/openai/codex/blob/main/codex-rs/core/src/tools/spec_plan.rs) · [Open request for a tool-free mode](https://github.com/openai/codex/issues/43268)
+
+#### Ollama with a local model (default)
 
 Start a trusted local Ollama server with [cloud features disabled](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) and choose a model you already have installed. Replace `my-installed-model` with its name:
 
@@ -138,7 +158,7 @@ printf '%s\n' 'The fixture is a Go package named greeting.' |
   ./bin/heimdall plan "Add a greeting function" --local-model my-installed-model --context-stdin
 ```
 
-Heimdall sends only the task and any text you explicitly provide on stdin. It does not scan or edit the checkout, run model tools, download models, or execute the plan. Requests go to `127.0.0.1` only, with no proxy, redirects, or alternate backend. Heimdall cannot verify whether another process listening on that port forwards traffic; use a trusted Ollama daemon. The offline `run` demo is unchanged.
+You can also select `--backend ollama` explicitly. Heimdall connects directly to `127.0.0.1` without a proxy or redirects. It cannot verify whether a process listening on that port forwards traffic. Use a trusted daemon with the model already installed.
 
 ### Work in a separate Git checkout
 
@@ -163,7 +183,7 @@ Staged, unstaged, and untracked changes in the source checkout are not copied. T
 | `internal/demo/` | Mock planner, worker, and reviewer |
 | `internal/worker/` | Offline fixture handoff and candidate validation |
 | `internal/routing/` | Backend selection and role capability checks |
-| `internal/planner/` | Read-only local model adapter and structured plan validation |
+| `internal/planner/` | Read-only Ollama and DeepSeek adapters and structured plan validation |
 | `internal/local/` | Go verification, subprocess boundaries, fixtures, and Git worktrees |
 | `examples/mock/` | Copyable offline configuration |
 | `docs/` | Design notes, decisions, and current milestone status |

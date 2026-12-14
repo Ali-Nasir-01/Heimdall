@@ -8,6 +8,7 @@
 - Known limitations: a single greeting exercise, temporary fixtures stay for inspection, no general command execution or live implementation/review.
 - Milestone 2 started: `workspace create` and `workspace diff` create and inspect detached Git worktrees. See `docs/decisions/0002-detached-workspaces.md`.
 - Offline backend routing: independently select planner, implementer, and reviewer. Only deterministic mocks are registered, and the read-only mock cannot implement.
-- Standalone local planning: `heimdall plan` uses an installed model through a trusted Ollama server. It has no edit or execution tools and never discovers repository context. The full `run` workflow remains mock-only.
+- Standalone planning supports Ollama (default) and DeepSeek (`--backend deepseek --allow-cloud`). Both use only explicit input and validate a read-only plan. Tests use fake providers. The full `run` workflow remains mock-only.
+- [Codex subscription planning](../README.md#subscription-access) is blocked pending documented controls for disabling built-in editing tools.
 - Next: verify a standalone plan with an installed local model before wiring it into the full workflow. Keep live edits gated on runtime permissions and independent verification.
 - The project is named Heimdall. The Go module and local Git remote point to `github.com/Ali-Nasir-01/Heimdall`.
