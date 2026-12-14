@@ -9,6 +9,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/Ali-Nasir-01/Heimdall/internal/routing"
 	"go.yaml.in/yaml/v3"
 )
 
@@ -18,7 +19,8 @@ var defaults []byte
 func DefaultBytes() []byte { return bytes.Clone(defaults) }
 
 type Config struct {
-	Version  string `yaml:"version"`
+	Backends routing.Selection `yaml:"backends"`
+	Version  string            `yaml:"version"`
 	Workflow struct {
 		Timeout                time.Duration `yaml:"timeout"`
 		MaxReviewRetries       int           `yaml:"max_review_retries"`

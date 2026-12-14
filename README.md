@@ -91,6 +91,17 @@ logging:
   format: json
 ```
 
+Optional role routing is available for **offline fixtures only**. Add this to the same configuration:
+
+```yaml
+backends:
+  default: mock
+  planner: mock-readonly
+  reviewer: mock-readonly
+```
+
+The implementer inherits `mock`; the planner and reviewer use a backend that has no editing role. An unknown backend or an attempt to use `mock-readonly` for implementation fails before tools run. Use `run --dry-run --json` to inspect the resolved roles. Neither backend calls a real model.
+
 Unknown keys are rejected. The two retry counters are independent (0–5 each); the workflow timeout is capped at ten minutes. The demo accepts only the listed Go commands, with `go test` required. It does not execute arbitrary commands from YAML.
 
 </details>
@@ -116,6 +127,7 @@ Staged, unstaged, and untracked changes in the source checkout are not copied. T
 | `internal/config/` | Versioned YAML, defaults, and validation |
 | `internal/workflow/` | State machine, interfaces, retry limits, and cancellation |
 | `internal/demo/` | Mock planner, worker, and reviewer |
+| `internal/routing/` | Backend selection and role capability checks |
 | `internal/local/` | Go verification, subprocess boundaries, fixtures, and Git worktrees |
 | `examples/mock/` | Copyable offline configuration |
 | `docs/` | Design notes, decisions, and current milestone status |

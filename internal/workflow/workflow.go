@@ -46,8 +46,16 @@ type Implementer interface {
 type Verifier interface {
 	Verify(context.Context, string) error
 }
+
+// ReviewInput contains the current handoff, not the working directory or prior
+// conversation. VerificationPassed is set by the runner, never by a model.
+type ReviewInput struct {
+	Plan               Plan
+	Patch              string
+	VerificationPassed bool
+}
 type Reviewer interface {
-	Review(context.Context, Plan, string) (Decision, error)
+	Review(context.Context, ReviewInput) (Decision, error)
 }
 type Workspace interface {
 	Create(context.Context) (string, error)
@@ -143,8 +151,12 @@ func (e Engine) Run(parent context.Context, t Task) (r Result, runErr error) {
 		if err = ctx.Err(); err != nil {
 			return r, err
 		}
+		const maxReviewPatchBytes = 128 << 10
+		if len(r.Diff) > maxReviewPatchBytes {
+			return r, fmt.Errorf("review patch exceeds %d bytes", maxReviewPatchBytes)
+		}
 		move(Reviewing)
-		decision, err := e.Reviewer.Review(ctx, r.Plan, r.Diff)
+		decision, err := e.Reviewer.Review(ctx, ReviewInput{Plan: r.Plan, Patch: r.Diff, VerificationPassed: true})
 		if err != nil {
 			return r, fail("review", err)
 		}

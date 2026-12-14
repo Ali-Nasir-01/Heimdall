@@ -12,6 +12,8 @@ import (
 type fixture struct {
 	planErr, implErr, workspaceErr, diffErr, verifyErr error
 	verifyFails                                        int
+	patch                                              string
+	reviews                                            []ReviewInput
 	decisions                                          []Decision
 	feedback                                           []string
 	block                                              bool
@@ -39,7 +41,8 @@ func (f *fixture) Verify(context.Context, string) error {
 	}
 	return nil
 }
-func (f *fixture) Review(context.Context, Plan, string) (Decision, error) {
+func (f *fixture) Review(_ context.Context, input ReviewInput) (Decision, error) {
+	f.reviews = append(f.reviews, input)
 	if len(f.decisions) == 0 {
 		return Decision{Outcome: Approve}, nil
 	}
@@ -47,8 +50,13 @@ func (f *fixture) Review(context.Context, Plan, string) (Decision, error) {
 	f.decisions = f.decisions[1:]
 	return d, nil
 }
-func (f *fixture) Create(context.Context) (string, error)       { return "workspace", f.workspaceErr }
-func (f *fixture) Diff(context.Context, string) (string, error) { return "patch", f.diffErr }
+func (f *fixture) Create(context.Context) (string, error) { return "workspace", f.workspaceErr }
+func (f *fixture) Diff(context.Context, string) (string, error) {
+	if f.patch != "" {
+		return f.patch, f.diffErr
+	}
+	return "patch", f.diffErr
+}
 func engine(f *fixture) Engine {
 	return Engine{Planner: f, Implementer: f, Verifier: f, Reviewer: f, Workspace: f, Timeout: time.Second, MaxReviewRetries: 1, MaxVerificationRetries: 1}
 }
@@ -109,4 +117,27 @@ func TestDeadlineAndCancellation(t *testing.T) {
 			t.Fatalf("result = %+v; err = %v", r, err)
 		}
 	})
+}
+
+func TestReviewHandoff(t *testing.T) {
+	for _, tc := range []struct {
+		name, patch        string
+		verifyFails, calls int
+		state              State
+	}{
+		{"passing", "actual Git diff", 0, 1, Completed},
+		{"verification fails", "diff", 5, 0, Failed},
+		{"oversized patch", strings.Repeat("x", (128<<10)+1), 0, 0, Failed},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := &fixture{patch: tc.patch, verifyFails: tc.verifyFails, verifyErr: errors.New("tests failed")}
+			r, _ := engine(f).Run(context.Background(), Task{Description: "test"})
+			if r.State != tc.state || len(f.reviews) != tc.calls {
+				t.Fatalf("state = %s, review calls = %d", r.State, len(f.reviews))
+			}
+			if tc.calls > 0 && (f.reviews[0].Patch != tc.patch || !f.reviews[0].VerificationPassed || f.reviews[0].Plan.Summary != "plan") {
+				t.Fatal("review did not receive the verified patch and plan")
+			}
+		})
+	}
 }

@@ -1,10 +1,11 @@
 # Heimdall project status
 
-**2026-12-14: Milestones 0 and 1 implemented.** Heimdall 0.1.0 is an offline CLI demo, not a live coding orchestrator. The GitHub repository has been created. The local MVP has not been pushed.
+**2026-12-14: Milestones 0 and 1 implemented.** Heimdall 0.1.0 is an offline CLI demo, not a live coding orchestrator. The MVP is on a GitHub review branch.
 
 - Foundation: Go module, Cobra CLI, strict versioned config, structured progress logs, tests and Linux/macOS CI definition.
 - Offline MVP: deterministic planner, implementer and reviewer; real Git patch and Go verification; bounded review/verification retries and cancellation; no-side-effect dry run.
 - Known limitations: a single greeting exercise, temporary fixtures stay for inspection, no general command execution or real providers. CI is configured but has not run on a remote.
 - Milestone 2 started: `workspace create` and `workspace diff` create and inspect detached Git worktrees. See `docs/decisions/0002-detached-workspaces.md`.
+- Offline backend routing: independently select planner, implementer, and reviewer. Only deterministic mocks are registered, and the read-only mock cannot implement.
 - Next: verify supported Codex/DeepSeek interfaces and prove a consent-gated, read-only handoff on a disposable fixture before enabling real agent edits.
 - The project is named Heimdall. The Go module and local Git remote point to `github.com/Ali-Nasir-01/Heimdall`.

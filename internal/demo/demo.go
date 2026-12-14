@@ -8,12 +8,25 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Ali-Nasir-01/Heimdall/internal/routing"
 	"github.com/Ali-Nasir-01/Heimdall/internal/workflow"
 )
 
-type Agent struct{}
+// Registry contains only offline fixtures. The read-only backend is not
+// registered as an implementer and receives no filesystem or subprocess tools.
+func Registry() map[string]routing.Backend {
+	a := Agent{}
+	read := readOnly{}
+	return map[string]routing.Backend{
+		routing.Mock:         {Planner: a, Implementer: a, Reviewer: a},
+		routing.ReadOnlyMock: {Planner: read, Reviewer: read},
+	}
+}
 
-func (Agent) Plan(ctx context.Context, t workflow.Task) (workflow.Plan, error) {
+type Agent struct{ readOnly }
+type readOnly struct{}
+
+func (readOnly) Plan(ctx context.Context, t workflow.Task) (workflow.Plan, error) {
 	if err := ctx.Err(); err != nil {
 		return workflow.Plan{}, err
 	}
@@ -33,11 +46,11 @@ func (Agent) Implement(ctx context.Context, _ workflow.Plan, dir, feedback strin
 	code += "func Hello() string { return \"Hello, world!\" }\n"
 	return os.WriteFile(filepath.Join(dir, "hello.go"), []byte(code), 0600)
 }
-func (Agent) Review(ctx context.Context, _ workflow.Plan, diff string) (workflow.Decision, error) {
+func (readOnly) Review(ctx context.Context, input workflow.ReviewInput) (workflow.Decision, error) {
 	if err := ctx.Err(); err != nil {
 		return workflow.Decision{}, err
 	}
-	if !strings.Contains(diff, "+// Hello returns a friendly greeting.") {
+	if !strings.Contains(input.Patch, "+// Hello returns a friendly greeting.") {
 		return workflow.Decision{Outcome: workflow.RequestChanges, Feedback: "Add a Go doc comment above Hello."}, nil
 	}
 	return workflow.Decision{Outcome: workflow.Approve}, nil
