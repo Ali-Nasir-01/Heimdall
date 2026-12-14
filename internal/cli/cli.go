@@ -96,6 +96,7 @@ func root(out, errOut io.Writer) *cobra.Command {
 		_, e = fmt.Fprintf(out, "Go: %s\nGit: %s\nMode: offline demo (no API keys needed)\n", t.Go, t.Git)
 		return e
 	}})
+	c.AddCommand(workspaceCommand(out))
 	var dry, jsonOut bool
 	run := &cobra.Command{Use: "run TASK", Short: "Run the deterministic Go greeting demo", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		if strings.TrimSpace(args[0]) == "" {

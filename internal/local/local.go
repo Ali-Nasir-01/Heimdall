@@ -1,4 +1,4 @@
-// Package local runs trusted tools for the built-in demo, without a shell.
+// Package local runs trusted Go and Git executables without a shell.
 package local
 
 import (
@@ -58,14 +58,21 @@ func Discover(ctx context.Context) (Tools, error) {
 }
 
 func run(ctx context.Context, dir, path string, args ...string) (string, error) {
+	return runWithIndex(ctx, dir, path, "", args...)
+}
+
+func runWithIndex(ctx context.Context, dir, path, index string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Dir = dir
 	cmd.Env = []string{"GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=" + os.DevNull, "GIT_TERMINAL_PROMPT=0",
-		"GIT_ATTR_NOSYSTEM=1", "GOENV=off", "GOWORK=off", "GOTOOLCHAIN=local", "GOFLAGS=", "GOPROXY=off", "GOSUMDB=off", "CGO_ENABLED=0"}
+		"GIT_ATTR_NOSYSTEM=1", "GIT_ALLOW_PROTOCOL=", "GIT_NO_LAZY_FETCH=1", "GOENV=off", "GOWORK=off", "GOTOOLCHAIN=local", "GOFLAGS=", "GOPROXY=off", "GOSUMDB=off", "CGO_ENABLED=0"}
 	for _, key := range []string{"PATH", "HOME", "USERPROFILE", "SYSTEMROOT", "TMPDIR", "TMP", "TEMP", "GOCACHE", "LOCALAPPDATA", "XDG_CACHE_HOME"} {
 		if val, ok := os.LookupEnv(key); ok {
 			cmd.Env = append(cmd.Env, key+"="+val)
 		}
+	}
+	if index != "" {
+		cmd.Env = append(cmd.Env, "GIT_INDEX_FILE="+index)
 	}
 	configureCancellation(cmd)
 	cmd.WaitDelay = 2 * time.Second
