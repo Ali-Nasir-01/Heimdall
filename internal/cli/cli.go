@@ -1,4 +1,4 @@
-// Package cli wires the offline workflow to the Heimdall command line.
+// Package cli wires Heimdall workflows to the command line.
 package cli
 
 import (
@@ -51,7 +51,7 @@ func Main(ctx context.Context, args []string, out, errOut io.Writer) int {
 	return 0
 }
 func root(out, errOut io.Writer) *cobra.Command {
-	c := &cobra.Command{Use: "heimdall", Short: "Local-first coding workflow orchestration (offline demo)", SilenceErrors: true, SilenceUsage: true}
+	c := &cobra.Command{Use: "heimdall", Short: "AI agent orchestration for coding workflows", SilenceErrors: true, SilenceUsage: true}
 	c.CompletionOptions.DisableDefaultCmd = true
 	c.SetOut(out)
 	c.SetErr(errOut)
@@ -101,7 +101,7 @@ func root(out, errOut io.Writer) *cobra.Command {
 		_, e = fmt.Fprintf(out, "Go: %s\nGit: %s\nMode: offline demo (no API keys needed)\n", t.Go, t.Git)
 		return e
 	}})
-	c.AddCommand(workspaceCommand(out))
+	c.AddCommand(workspaceCommand(out), planCommand(out))
 	var dry, jsonOut bool
 	run := &cobra.Command{Use: "run TASK", Short: "Run the deterministic Go greeting demo", Args: cobra.ExactArgs(1), RunE: func(cmd *cobra.Command, args []string) error {
 		if strings.TrimSpace(args[0]) == "" {
