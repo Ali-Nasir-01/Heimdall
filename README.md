@@ -10,11 +10,21 @@ In [Norse mythology](https://historiska.se/en/explore-history/history-hub/heimda
 
 **Heimdall is a local-first AI agent orchestration CLI written in Go.** Its offline demo shows how a multi-agent coding workflow hands a task from planning to implementation, runs real tests, and reviews the resulting Git diff. If review requests a correction, verification runs again.
 
-The goal is provider-agnostic LLM orchestration: use one coding agent to plan, another to implement, and a third to review. Codex and DeepSeek are planned integrations.
+The goal is provider-agnostic LLM orchestration: use the same backend for the whole workflow, or choose a different agent or model for each role.
 
 [Quick start](#quick-start) · [Advanced usage](#advanced-usage) · [Project structure](#project-structure) · [Design details](docs/design.md)
 
-> **Status:** The workflow uses deterministic mock agents. Tests and Git operations are real. Codex and DeepSeek integrations are planned, not connected.
+> **Status:** The workflow uses deterministic mock agents. Tests and Git operations are real. The backend options below are planned, not available in the offline demo.
+
+### Bring your own AI backend (planned)
+
+| Option | How it would work |
+| --- | --- |
+| **Subscription via a local coding CLI** | Reuse a CLI you're already signed in to, where the provider officially supports it. The CLI runs on your computer but can still send requests to the provider. |
+| **Your own API key** | Connect directly to a supported model API using your own credentials. API access and billing are separate from a CLI subscription. |
+| **Local models** | Point Heimdall at a compatible model runtime on your machine. When all selected backends are local, the workflow should not need a cloud model request. |
+
+Start with one backend for every role, or mix them: use a subscription-backed CLI to plan and review, an API-backed model for one implementation task, and a local model for another. You choose what runs where. Heimdall won't silently switch you from a local model to a cloud service.
 
 ## Quick start
 
