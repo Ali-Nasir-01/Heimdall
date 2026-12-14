@@ -26,6 +26,12 @@ The goal is provider-agnostic LLM orchestration: use the same backend for the wh
 
 Start with one backend for every role, or mix them: use a subscription-backed CLI to plan and review, an API-backed model for one implementation task, and a local model for another. You choose what runs where. Heimdall won't silently switch you from a local model to a cloud service.
 
+### Can orchestration save premium-model tokens?
+
+A [controlled software-engineering preprint](https://arxiv.org/html/2612.02273v1) found that assigning subtasks to cheaper read-only delegates reduced the lead model's input-token use and lowered median execution cost by **13.0%–13.6%** on SWE-bench Pro. The percentage is a **cost** result, not a token reduction. The study did not test Heimdall or the Codex–DeepSeek workflow.
+
+Heimdall has not measured live token or cost savings yet. See the [benchmark plan](docs/benchmarks.md) for how we intend to test whether delegation saves premium-model usage without sacrificing task quality.
+
 ## Quick start
 
 You'll need **Go 1.25+**, **Git**, and **Make**. From a checkout that contains this README:

@@ -64,4 +64,6 @@ The existing workflow and worktree tools are already usable. The following is th
 - Require opt-in before sending repository context to a provider, and surface what would be sent. Enforce process, filesystem and network permissions separately from the Git worktree.
 - Use real verification results and the actual Git patch for review. Keep credentials out of task inputs and raw logs. Do not assume that a successful mock run predicts cost or quality with live models.
 
+The [benchmark plan](benchmarks.md) defines how we will distinguish premium-model token use, total usage, API cost, and task success before making savings claims.
+
 This keeps the entry point simple (`make demo`) while providing finer control through configuration, machine-readable results, and worktree tools.
