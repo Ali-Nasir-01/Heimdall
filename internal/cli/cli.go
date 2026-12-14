@@ -51,7 +51,7 @@ func Main(ctx context.Context, args []string, out, errOut io.Writer) int {
 	return 0
 }
 func root(out, errOut io.Writer) *cobra.Command {
-	c := &cobra.Command{Use: "heimdall", Short: "AI agent orchestration for coding workflows", SilenceErrors: true, SilenceUsage: true}
+	c := &cobra.Command{Use: "heimdall", Short: "Run coding workflows on your machine with an optional local model or cloud planner", SilenceErrors: true, SilenceUsage: true}
 	c.CompletionOptions.DisableDefaultCmd = true
 	c.SetOut(out)
 	c.SetErr(errOut)
