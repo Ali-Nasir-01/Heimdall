@@ -1,0 +1,10 @@
+version: "1"
+workflow:
+  timeout: 2m
+  max_review_retries: 1
+  max_verification_retries: 1
+verification:
+  commands:
+    - [go, test, ./...]
+logging:
+  format: text
