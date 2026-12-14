@@ -8,25 +8,25 @@ In [Norse mythology](https://historiska.se/en/explore-history/history-hub/heimda
 
 ## AI orchestration for coding workflows
 
-**Heimdall is a local-first AI agent orchestration CLI written in Go.** Its offline demo shows how a multi-agent coding workflow hands a task from planning to implementation, runs real tests, and reviews the resulting Git diff. If review requests a correction, verification runs again.
+**Heimdall is an AI coding orchestration CLI in Go, designed to let you choose what handles planning, implementation, and review.** Its offline demo shows how a multi-agent coding workflow hands a task from planning to implementation, runs real tests, and reviews the resulting Git diff. If review requests a correction, verification runs again.
 
-The goal is provider-agnostic LLM orchestration: use the same backend for the whole workflow, or choose a different agent or model for each role.
+The workflow runs on your machine without a Heimdall server. The roadmap supports using one backend throughout or mixing a signed-in AI subscription, your own API key, and models running on your machine.
 
 [Quick start](#quick-start) · [Advanced usage](#advanced-usage) · [Project structure](#project-structure) · [Design details](docs/design.md)
 
 > **Status:** The end-to-end workflow uses deterministic mock agents. Tests and Git operations are real. A separate read-only planner supports a local Ollama runtime.
 
-**Local-first means the CLI, Git worktrees, and test runner run on your machine without a Heimdall server.** It does not mean local models only: cloud inference is a separate, explicit backend choice when supported.
-
-### Bring your own AI backend
+### Ways to use Heimdall
 
 | Option | Status |
 | --- | --- |
-| **Subscription via a local coding CLI** | Planned: reuse a CLI you're already signed in to, where the provider officially supports it. The CLI runs on your computer but can still send requests to the provider. |
-| **Your own API key** | Planned: connect directly to a supported model API using your own credentials. API access and billing are separate from a CLI subscription. |
+| **AI subscription** | Planned: start with the official Codex CLI signed in to ChatGPT. Model requests can leave your machine and count toward your subscription allowance. |
+| **Your own API key** | Planned: start with DeepSeek. API access and billing are separate from a CLI subscription. |
 | **Local models** | Available for the standalone plan step via Ollama. Full workflow integration is planned. |
+| **Offline demo (no model needed)** | Available now. `make demo` runs the full mock workflow with real Git operations and Go tests. |
+| **Git worktree tools (no model needed)** | Available now. Create a detached worktree and inspect its patch without running the AI workflow. |
 
-Start with one backend for every role, or choose a backend separately for planning, implementation, and review. A lower-cost or local model can plan while a premium model implements, or a premium model can plan while a lower-cost model implements. Choose the reviewer independently. These are examples, not fixed presets: price doesn't determine permissions or eligibility, and Heimdall won't silently switch a local model to a cloud service.
+The planned full workflow lets you start with one backend for every role or choose a backend separately for planning, implementation, and review. A lower-cost or local model can plan while a premium model implements, or a premium model can plan while a lower-cost model implements. Choose the reviewer independently. These are examples, not fixed presets: price doesn't determine permissions or eligibility, and Heimdall won't silently switch a local model to a cloud service.
 
 ### Can orchestration save premium-model tokens?
 
