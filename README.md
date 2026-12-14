@@ -24,7 +24,7 @@ The goal is provider-agnostic LLM orchestration: use the same backend for the wh
 | **Your own API key** | Connect directly to a supported model API using your own credentials. API access and billing are separate from a CLI subscription. |
 | **Local models** | Point Heimdall at a compatible model runtime on your machine. When all selected backends are local, the workflow should not need a cloud model request. |
 
-Start with one backend for every role, or mix them: use a subscription-backed CLI to plan and review, an API-backed model for one implementation task, and a local model for another. You choose what runs where. Heimdall won't silently switch you from a local model to a cloud service.
+Start with one backend for every role, or choose a backend separately for planning, implementation, and review. A lower-cost or local model can plan while a premium model implements, or a premium model can plan while a lower-cost model implements. Choose the reviewer independently. These are examples, not fixed presets: price doesn't determine permissions or eligibility, and Heimdall won't silently switch a local model to a cloud service.
 
 ### Can orchestration save premium-model tokens?
 

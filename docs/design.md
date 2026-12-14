@@ -56,13 +56,13 @@ This feature does not execute project tests or arbitrary commands in the checkou
 
 The existing workflow and worktree tools are already usable. The following is the **design for a future integration**, not a description of shipped behavior:
 
-- Keep planner, worker, and reviewer swappable behind role interfaces. Allow one backend to be reused throughout a workflow, with per-role overrides when users want more control. Check role capabilities before starting and report an unsupported combination rather than silently using another backend.
+- Keep planner, worker, and reviewer swappable behind role interfaces. Allow one backend for the entire workflow, with independent overrides for each role. Both lower-cost planning with premium implementation and the reverse are valid configurations. Check capabilities before starting and reject unsupported combinations rather than silently switching backends. The runner, not the model, enforces stage order, role permissions, and verification.
 - Support three adapter categories: a signed-in local coding CLI using documented subscription access, a provider API using a user-supplied credential reference, and a local model runtime. A local CLI and local inference are distinct: only the latter guarantees model compute can remain local when the runtime and configuration do not use cloud services.
 - Keep provider sign-in inside the official client. Don't extract session tokens or store API keys in workflow YAML. Keep local-only runs from silently escalating to a network backend.
 - Start with mock contract tests for each backend category and a mixed-routing test on a synthetic fixture. Prove a read-only handoff before introducing agent-driven edits.
 - Give each role only the data it needs. Treat repo text, tool output, and model suggestions as data, not instructions. Validate structured responses at the adapter boundary.
 - Require opt-in before sending repository context to a provider, and surface what would be sent. Enforce process, filesystem and network permissions separately from the Git worktree.
-- Use real verification results and the actual Git patch for review. Keep credentials out of task inputs and raw logs. Do not assume that a successful mock run predicts cost or quality with live models.
+- Give the reviewer the actual Git patch, acceptance checks, and real verification results rather than the full prior conversation. A positive review cannot override failed required checks. Keep credentials out of task inputs and raw logs. Do not assume that a successful mock run predicts cost or quality with live models.
 
 The [benchmark plan](benchmarks.md) defines how we will distinguish premium-model token use, total usage, API cost, and task success before making savings claims.
 
