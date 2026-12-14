@@ -6,7 +6,11 @@
 
 In [Norse mythology](https://historiska.se/en/explore-history/history-hub/heimdall-forefather-of-humankind/), Heimdall keeps watch at Bifröst and sounds his horn when danger approaches. The project takes its name from that job: hand work between roles, and make it clear what passed the checks before it moves on.
 
-**Heimdall is a local-first Go CLI for orchestrating coding workflows.** Try the whole loop offline today: plan a change, implement it, run real tests, ask for a correction, and review the resulting Git diff. The long-term goal is to let different coding agents fill those roles without tying the workflow to one provider.
+## AI orchestration for coding workflows
+
+**Heimdall is a local-first AI agent orchestration CLI written in Go.** Its offline demo shows how a multi-agent coding workflow hands a task from planning to implementation, runs real tests, and reviews the resulting Git diff. If review requests a correction, verification runs again.
+
+The goal is provider-agnostic LLM orchestration: use one coding agent to plan, another to implement, and a third to review. Codex and DeepSeek are planned integrations.
 
 [Quick start](#quick-start) · [Advanced usage](#advanced-usage) · [Project structure](#project-structure) · [Design details](docs/design.md)
 
