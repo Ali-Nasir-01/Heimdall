@@ -78,6 +78,22 @@ Heimdall accepts one JSON replacement of at most 12 KiB with exactly three field
 
 The demo discards its temporary repository and worktree after the run. The worktree isolates edits. Running arbitrary provider patches requires a separate, restricted execution environment.
 
+#### Opt in to restricted fixture verification
+
+The worker uses the host Go toolchain by default. To run its trusted test in a local Linux container, use the same input with `--verifier docker`.
+
+```sh
+./bin/heimdall worker-demo "Implement Hello" --file greeting.go --verifier docker --json
+```
+
+This requires a trusted Docker Engine on Linux or OrbStack on macOS, cgroup v2, built-in seccomp and this cached [official Go image](https://hub.docker.com/layers/library/golang/1.26-alpine/images/sha256-c8fe9eb001d3a0ae74c71fc47fa9c2e4b4fb455b6cffeb3623ff756549f237ec?tab=layers).
+
+```text
+golang@sha256:3082400e369fa24d5fc60bca20edab3f6d604e0c5a690ec66b295eff4dd87ade
+```
+
+Heimdall uses only the local cache. If the image, engine or required controls are unavailable, the command fails without retrying on the host. JSON includes the selected `verifier`, Git's `candidate_diff` and the independent `verification` outcome. The fixture includes a trusted test of the observed container settings. See [runtime requirements and trust assumptions](SECURITY.md#restricted-fixture-verification).
+
 ## Advanced usage
 
 Build the executable and use the Go toolchain selected for this checkout:

@@ -33,7 +33,17 @@ func fakeProvider(ctx context.Context, input brief) (io.Reader, error) {
 	return bytes.NewReader(data), err
 }
 
+type fixtureVerifier func(ctx context.Context, checkout, candidate string) error
+
+func hostVerifier(tools local.Tools) fixtureVerifier {
+	host := local.GoVerifier{Tools: tools, Commands: [][]string{{"go", "test", target, "greeting_test.go"}}}
+	return func(ctx context.Context, checkout, _ string) error {
+		return host.Verify(ctx, checkout)
+	}
+}
+
 type Result struct {
+	Verifier      string `json:"verifier"`
 	CandidateDiff string `json:"candidate_diff"`
 	Verification  string `json:"verification"`
 }
@@ -57,13 +67,29 @@ func validateSelection(task string, files []string) error {
 
 // Demo always owns both repositories. The original synthetic fixture, detached
 // candidate and scratch indexes share a disposable private parent.
-func Demo(ctx context.Context, task string, files []string) (Result, error) {
+func Demo(ctx context.Context, task string, files []string, verifier string) (Result, error) {
 	if err := validateSelection(task, files); err != nil {
 		return Result{}, err
 	}
-	tools, err := local.Discover(ctx)
-	if err != nil {
-		return Result{}, err
+	var tools local.Tools
+	var verify fixtureVerifier
+	switch verifier {
+	case "host":
+		discovered, err := local.Discover(ctx)
+		if err != nil {
+			return Result{}, err
+		}
+		tools = discovered
+		verify = hostVerifier(tools)
+	case "docker":
+		manager, err := local.DiscoverWorktrees()
+		if err != nil {
+			return Result{}, err
+		}
+		tools.Git = manager.Git
+		verify = verifyDocker
+	default:
+		return Result{}, errors.New("choose --verifier host or docker")
 	}
 	root, err := os.MkdirTemp("", "heimdall-worker-")
 	if err != nil {
@@ -79,12 +105,13 @@ func Demo(ctx context.Context, task string, files []string) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	return handoff(ctx, tools, checkout, task, files, fakeProvider)
+	result, err := handoff(ctx, manager, checkout, task, files, fakeProvider, verify)
+	result.Verifier = verifier
+	return result, err
 }
 
-func handoff(ctx context.Context, tools local.Tools, checkout local.Worktree, task string, files []string, propose provider) (Result, error) {
+func handoff(ctx context.Context, manager local.Worktrees, checkout local.Worktree, task string, files []string, propose provider, verify fixtureVerifier) (Result, error) {
 	var result Result
-	manager := local.Worktrees{Git: tools.Git, TempDir: filepath.Dir(checkout.Path)}
 	input := brief{Task: task, Files: make(map[string]string)}
 	for _, name := range files {
 		text, err := manager.TrackedFile(ctx, checkout.Path, name, maxFileBytes)
@@ -116,12 +143,13 @@ func handoff(ctx context.Context, tools local.Tools, checkout local.Worktree, ta
 		return result, errors.New("worker produced an empty diff")
 	}
 	result.CandidateDiff = diff
-	// Test just the two trusted fixture files, regardless of the selected context.
-	verifier := local.GoVerifier{Tools: tools, Commands: [][]string{{"go", "test", target, "greeting_test.go"}}}
-	err = verifier.Verify(ctx, checkout.Path)
+	err = verify(ctx, checkout.Path, content)
 	if ctx.Err() != nil {
 		result.Verification = "interrupted"
-		return result, ctx.Err()
+		if errors.Is(err, ctx.Err()) {
+			return result, err
+		}
+		return result, errors.Join(ctx.Err(), err)
 	}
 	if err != nil {
 		result.Verification = "failed"
