@@ -92,6 +92,9 @@ func runWithIndex(ctx context.Context, dir, path, index string, args ...string) 
 	return out.String(), nil
 }
 
+// GreetingTest is the trusted test shared by the synthetic repository and its verification snapshot.
+const GreetingTest = "package greeting\n\nimport \"testing\"\n\nfunc TestHello(t *testing.T) {\n if got := Hello(); got != \"Hello, world!\" { t.Fatalf(\"unexpected greeting: %q\", got) }\n}\n"
+
 type GitWorkspace struct {
 	Tools Tools
 	Root  string
@@ -106,7 +109,7 @@ func (w GitWorkspace) Create(ctx context.Context) (string, error) {
 	fixtures := []struct{ name, data string }{
 		{"go.mod", "module example.local/heimdall-demo\n\ngo 1.22\n"},
 		{"greeting.go", "package greeting\n"},
-		{"greeting_test.go", "package greeting\n\nimport \"testing\"\n\nfunc TestHello(t *testing.T) {\n if got := Hello(); got != \"Hello, world!\" { t.Fatalf(\"unexpected greeting: %q\", got) }\n}\n"},
+		{"greeting_test.go", GreetingTest},
 	}
 	for _, f := range fixtures {
 		if e = os.WriteFile(filepath.Join(dir, f.name), []byte(f.data), 0600); e != nil {

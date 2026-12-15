@@ -24,7 +24,7 @@ func TestHandoff(t *testing.T) {
 	}
 	manager := local.Worktrees{Git: tools.Git, TempDir: t.TempDir()}
 	for _, tc := range []struct{ name, verification string }{
-		{"invalid", ""}, {"cancelled", ""}, {"provider error", ""}, {"wrong greeting", "failed"}, {"success", "passed"},
+		{"invalid", ""}, {"cancelled", ""}, {"verification cancelled", "interrupted"}, {"provider error", ""}, {"wrong greeting", "failed"}, {"success", "passed"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			space, err := manager.Create(t.Context(), source)
@@ -52,7 +52,17 @@ func TestHandoff(t *testing.T) {
 					return fakeProvider(ctx, b)
 				}
 			}
-			result, err := handoff(ctx, tools, space, "Implement Hello", []string{target}, propose)
+			verify := hostVerifier(tools)
+			if tc.name == "verification cancelled" {
+				verify = func(ctx context.Context, _, _ string) error {
+					cancel()
+					return ctx.Err()
+				}
+			}
+			result, err := handoff(ctx, manager, space, "Implement Hello", []string{target}, propose, verify)
+			if tc.name == "verification cancelled" && err != context.Canceled {
+				t.Fatalf("cancellation error: %v", err)
+			}
 			if (err == nil) != (tc.verification == "passed") || result.Verification != tc.verification {
 				t.Fatalf("result=%+v error=%v", result, err)
 			}
