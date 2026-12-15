@@ -8,7 +8,7 @@ In [Norse mythology](https://historiska.se/en/explore-history/history-hub/heimda
 
 ## AI orchestration for coding workflows
 
-**Heimdall is a local-first AI agent orchestration CLI written in Go.** Its offline demo shows how a multi-agent coding workflow hands a task from planning to implementation, runs real tests, and reviews the resulting Git diff. If review requests a correction, verification runs again.
+**Heimdall is an AI coding orchestration CLI in Go, designed to let you choose what handles planning, implementation, and review.** Its offline demo shows how a multi-agent coding workflow hands a task from planning to implementation, runs real tests, and reviews the resulting Git diff. If review requests a correction, verification runs again.
 
 The goal is provider-agnostic LLM orchestration: use the same backend for the whole workflow, or choose a different agent or model for each role.
 
@@ -57,6 +57,26 @@ flowchart LR
 ```
 
 In the demo, the worker adds a Go greeting, the reviewer asks for a doc comment, and the tests run again before approval. The CLI prints the final patch and the temporary fixture path. The task text doesn't make the mock worker write arbitrary software.
+
+### Try the offline coding worker
+
+Heimdall runs on your machine. A local model is optional. The worker demo uses a deterministic fake provider and needs only the same Go and Git tools as the quick start.
+
+```sh
+make worker-demo
+```
+
+To get JSON from the built CLI, use the Go toolchain selected for this checkout.
+
+```sh
+PATH="$(go env GOROOT)/bin:$PATH" ./bin/heimdall worker-demo "Implement Hello" --file greeting.go --file greeting_test.go --json
+```
+
+The command creates a fresh synthetic repository. `--file` selects files inside that fixture. Select `greeting.go` for editing and optionally include `greeting_test.go` as read-only context. The task and each file have a 4 KiB limit. The fake worker always proposes the same greeting.
+
+Heimdall accepts one JSON replacement of at most 12 KiB with exactly three fields, `path`, `before` and `after`. The original text must match the tracked file. Only the greeting literal can vary within a fixed Go template. Heimdall reconstructs the fixture from that text in a detached worktree and asks Git for the actual `candidate_diff`. The separate `verification` field reports the trusted fixture test result. Failed verification returns a nonzero exit code and keeps the diff in the output. Omit `--json` for a readable patch.
+
+The demo discards its temporary repository and worktree after the run. The worktree isolates edits. Running arbitrary provider patches requires a separate, restricted execution environment.
 
 ## Advanced usage
 
@@ -127,6 +147,7 @@ Staged, unstaged, and untracked changes in the source checkout are not copied. T
 | `internal/config/` | Versioned YAML, defaults, and validation |
 | `internal/workflow/` | State machine, interfaces, retry limits, and cancellation |
 | `internal/demo/` | Mock planner, worker, and reviewer |
+| `internal/worker/` | Offline fixture handoff and candidate validation |
 | `internal/routing/` | Backend selection and role capability checks |
 | `internal/local/` | Go verification, subprocess boundaries, fixtures, and Git worktrees |
 | `examples/mock/` | Copyable offline configuration |

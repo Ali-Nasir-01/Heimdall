@@ -51,7 +51,7 @@ func Main(ctx context.Context, args []string, out, errOut io.Writer) int {
 	return 0
 }
 func root(out, errOut io.Writer) *cobra.Command {
-	c := &cobra.Command{Use: "heimdall", Short: "Local-first coding workflow orchestration (offline demo)", SilenceErrors: true, SilenceUsage: true}
+	c := &cobra.Command{Use: "heimdall", Short: "AI agent orchestration for coding workflows", SilenceErrors: true, SilenceUsage: true}
 	c.CompletionOptions.DisableDefaultCmd = true
 	c.SetOut(out)
 	c.SetErr(errOut)
@@ -172,7 +172,7 @@ func root(out, errOut io.Writer) *cobra.Command {
 	}}
 	run.Flags().BoolVar(&dry, "dry-run", false, "show the workflow without running tools or creating files")
 	run.Flags().BoolVar(&jsonOut, "json", false, "write a machine-readable result to stdout")
-	c.AddCommand(run)
+	c.AddCommand(run, workerDemoCommand(out))
 	return c
 }
 func runConfig(path string) (config.Config, error) {
