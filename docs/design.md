@@ -1,6 +1,6 @@
 # Heimdall design
 
-[Back to the README](../README.md) · [Current status](status.md) · [Decision records](decisions/)
+[Back to the README](../README.md) · [Current status](status.md) · [Decision records](decisions/) · [Implementation roadmap](roadmap.md)
 
 Heimdall keeps coordination in a single Go CLI. The aim is to separate decisions, edits, independent verification, and review so each role can be tested or replaced without rewriting the workflow.
 
