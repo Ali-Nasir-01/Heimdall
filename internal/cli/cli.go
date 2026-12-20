@@ -172,7 +172,7 @@ func root(out, errOut io.Writer) *cobra.Command {
 	}}
 	run.Flags().BoolVar(&dry, "dry-run", false, "show the workflow without running tools or creating files")
 	run.Flags().BoolVar(&jsonOut, "json", false, "write a machine-readable result to stdout")
-	c.AddCommand(run)
+	c.AddCommand(run, workerDemoCommand(out))
 	return c
 }
 func runConfig(path string) (config.Config, error) {
