@@ -14,7 +14,7 @@ In [Norse mythology](https://historiska.se/en/explore-history/history-hub/heimda
 
 [Quick start](#quick-start) · [Advanced usage](#advanced-usage) · [Project structure](#project-structure) · [Design details](docs/design.md)
 
-> **Status:** The end-to-end `run` demo uses mock agents with real tests and Git operations. The separate `plan` command generates a summary and acceptance checks. Live implementation and review are planned.
+> **Status:** The end-to-end `run` demo uses mock agents with real tests and Git operations. The separate `plan` command generates a summary and acceptance checks. The worker demo verifies a trusted fixture. Live provider patches and the Codex Desktop bridge are planned.
 
 ### Ways to use Heimdall
 
