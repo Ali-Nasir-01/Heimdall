@@ -13,6 +13,7 @@ import (
 
 func workerDemoCommand(out io.Writer) *cobra.Command {
 	var files []string
+	var verifier string
 	var jsonOut bool
 	cmd := &cobra.Command{
 		Use:   "worker-demo TASK",
@@ -25,13 +26,13 @@ shows the candidate Git diff and reports a separate fixture test result.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx, cancel := context.WithTimeout(cmd.Context(), 2*time.Minute)
 			defer cancel()
-			result, err := worker.Demo(ctx, args[0], files)
+			result, err := worker.Demo(ctx, args[0], files, verifier)
 			if result.CandidateDiff != "" {
 				var outputErr error
 				if jsonOut {
 					outputErr = json.NewEncoder(out).Encode(result)
 				} else {
-					_, outputErr = fmt.Fprintf(out, "Candidate Git diff\n%s\nFixture verification (go test greeting.go greeting_test.go): %s\n", result.CandidateDiff, result.Verification)
+					_, outputErr = fmt.Fprintf(out, "Candidate Git diff\n%s\nFixture verification (%s, go test): %s\n", result.CandidateDiff, result.Verifier, result.Verification)
 				}
 				if outputErr != nil {
 					return outputErr
@@ -43,6 +44,7 @@ shows the candidate Git diff and reports a separate fixture test result.`,
 			return nil
 		},
 	}
+	cmd.Flags().StringVar(&verifier, "verifier", "host", "choose host or docker (requires a local Linux engine and the pinned cached Go image)")
 	cmd.Flags().StringArrayVar(&files, "file", nil, "select greeting.go (required) and optionally greeting_test.go (read-only), up to 4 KiB each")
 	cmd.Flags().BoolVar(&jsonOut, "json", false, "write the candidate diff and verification result as JSON")
 	return cmd

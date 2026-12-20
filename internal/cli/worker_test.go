@@ -19,7 +19,7 @@ func TestWorkerDemoCommand(t *testing.T) {
 	args := []string{"worker-demo", "Implement Hello", "--file", "greeting.go", "--file", "greeting_test.go", "--json"}
 	code := Main(t.Context(), args, &out, &stderr)
 	var result worker.Result
-	if code != 0 || stderr.Len() != 0 || json.Unmarshal(out.Bytes(), &result) != nil || result.Verification != "passed" ||
+	if code != 0 || stderr.Len() != 0 || json.Unmarshal(out.Bytes(), &result) != nil || result.Verifier != "host" || result.Verification != "passed" ||
 		!strings.Contains(result.CandidateDiff, "+func Hello()") || strings.Count(result.CandidateDiff, "diff --git ") != 1 ||
 		strings.Contains(result.CandidateDiff, "private caller data") {
 		t.Fatalf("exit=%d stdout=%s stderr=%s", code, &out, &stderr)
@@ -36,5 +36,14 @@ func TestWorkerDemoCommand(t *testing.T) {
 	data, err := os.ReadFile("greeting.go")
 	if err != nil || string(data) != "private caller data" {
 		t.Fatalf("caller changed: %q %v", data, err)
+	}
+}
+
+func TestWorkerRejectsUnknownVerifier(t *testing.T) {
+	t.Setenv("PATH", "")
+	var out, stderr bytes.Buffer
+	code := Main(t.Context(), []string{"worker-demo", "Implement Hello", "--file", "greeting.go", "--verifier", "unknown"}, &out, &stderr)
+	if code == 0 || out.Len() != 0 || !strings.Contains(stderr.String(), "--verifier") {
+		t.Fatalf("exit=%d stdout=%s stderr=%s", code, &out, &stderr)
 	}
 }
